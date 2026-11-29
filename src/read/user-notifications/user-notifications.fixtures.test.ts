@@ -4,6 +4,7 @@ import borrowed from "./__fixtures__/bl-borrowed.json";
 import collateralDeposited from "./__fixtures__/bl-collateral-deposited.json";
 import collateralWithdrawn from "./__fixtures__/bl-collateral-withdrawn.json";
 import liquidated from "./__fixtures__/bl-liquidated.json";
+import liquidationExecuted from "./__fixtures__/bl-liquidation-executed.json";
 import redeemed from "./__fixtures__/bl-redeemed.json";
 import repaid from "./__fixtures__/bl-repaid.json";
 import supplied from "./__fixtures__/bl-supplied.json";
@@ -16,6 +17,7 @@ import { NotificationType, UserNotificationSchema } from "./user-notifications.t
 const fixtures = {
   borrowed: [borrowed, NotificationType.BorrowLendBorrowed],
   liquidated: [liquidated, NotificationType.BorrowLendLiquidated],
+  "liquidation-executed": [liquidationExecuted, NotificationType.BorrowLendLiquidationExecuted],
   repaid: [repaid, NotificationType.BorrowLendRepaid],
   supplied: [supplied, NotificationType.BorrowLendSupplied],
   redeemed: [redeemed, NotificationType.BorrowLendRedeemed],
@@ -39,5 +41,17 @@ describe("UserNotificationSchema against the Rust WS envelope", () => {
     expect(meta?.amount_raw).toBe("12500000");
     expect(meta?.seized_amount_raw).toBe("150000000");
     expect(meta?.seized_asset).toMatch(/^0x0*a$/);
+  });
+
+  it("gives the liquidator its repay, fee, seized units and borrower", () => {
+    const parsed = UserNotificationSchema.parse(liquidationExecuted).notification;
+    const meta = parsed.notification_metadata;
+    expect(parsed.notification_type).toBe(NotificationType.BorrowLendLiquidationExecuted);
+    expect(meta?.amount_raw).toBe("12500000");
+    expect(meta?.protocol_fee_amount_raw).toBe("62500");
+    expect(meta?.seized_amount_raw).toBe("150000000");
+    expect(meta?.seized_asset).toMatch(/^0x0*a$/);
+    expect(meta?.borrower).toMatch(/^0xcc33/);
+    expect(meta?.transaction_unix_ms).toBe(1800000000123);
   });
 });

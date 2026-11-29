@@ -39,6 +39,7 @@ describe("UserNotificationSchema borrow/lend", () => {
     "BorrowLendRedeemed",
     "BorrowLendCollateralDeposited",
     "BorrowLendCollateralWithdrawn",
+    "BorrowLendLiquidationExecuted",
   ])("accepts %s with no asset (primary-asset amount)", (notification_type) => {
     const parsed = UserNotificationSchema.parse({
       notification: {

@@ -7,6 +7,7 @@
       "amount_raw": "12500000",
       "transaction_version": "18446744073709551615",
       "event_index": "7",
+      "transaction_unix_ms": 1800000000123,
       "seized_asset": "0x000000000000000000000000000000000000000000000000000000000000000a",
       "seized_amount_raw": "150000000"
     }

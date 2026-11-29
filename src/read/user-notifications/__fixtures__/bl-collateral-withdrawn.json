@@ -7,7 +7,8 @@
       "amount_raw": "150000000",
       "asset": "0x000000000000000000000000000000000000000000000000000000000000000a",
       "transaction_version": "18446744073709551615",
-      "event_index": "7"
+      "event_index": "7",
+      "transaction_unix_ms": 1800000000123
     }
   }
 }

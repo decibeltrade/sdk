@@ -6,7 +6,8 @@
     "notification_metadata": {
       "amount_raw": "12500000",
       "transaction_version": "18446744073709551615",
-      "event_index": "7"
+      "event_index": "7",
+      "transaction_unix_ms": 1800000000123
     }
   }
 }

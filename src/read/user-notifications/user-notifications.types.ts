@@ -36,6 +36,7 @@ export enum NotificationType {
   BorrowLendRedeemed = "BorrowLendRedeemed",
   BorrowLendCollateralDeposited = "BorrowLendCollateralDeposited",
   BorrowLendCollateralWithdrawn = "BorrowLendCollateralWithdrawn",
+  BorrowLendLiquidationExecuted = "BorrowLendLiquidationExecuted",
 }
 
 export enum ClientNotificationType {
@@ -62,9 +63,14 @@ export const NotificationMetadataSchema = z.object({
   asset: z.string().optional(),
   transaction_version: z.string().optional(),
   event_index: z.string().optional(),
+  transaction_unix_ms: z.number().optional(),
   // BorrowLendLiquidated only: collateral seized from the borrower.
   seized_asset: z.string().optional(),
   seized_amount_raw: z.string().optional(),
+  // BorrowLendLiquidationExecuted only: sent to the liquidator, which paid
+  // `amount_raw` plus `protocol_fee_amount_raw` (USDC) and received the seized units.
+  borrower: z.string().optional(),
+  protocol_fee_amount_raw: z.string().optional(),
 });
 
 export const UserNotificationSchema = z.object({
