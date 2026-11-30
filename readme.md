@@ -303,6 +303,20 @@ const fees = await readDex.userFees.getByAddr({ subAddr: "subaccount_address" })
 `BASE_FEE_RATES` and `SPOT_BASE_FEE_RATES` export the tier-0 perp and spot `{ taker, maker }`
 rates, a fallback for when this read fails.
 
+### Account Volume
+
+Get one subaccount's perp volume over an inclusive range of UTC days (`YYYY-MM-DD`). Without
+`range` the API returns the last 30 days, today included. Volume values are whole-USD integer
+strings.
+
+```typescript
+const volume = await readDex.accountVolume.getByAddr({
+  subAddr: "subaccount_address",
+  range: { startDate: "2026-10-27", endDate: "2026-11-26" },
+});
+// volume.volume, volume.maker_volume, volume.taker_volume
+```
+
 ### User Positions
 
 Position, open-order, and TWAP HTTP reads are bounded; see

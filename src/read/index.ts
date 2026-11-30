@@ -8,6 +8,7 @@ import {
   GAS_STATION_MAX_GAS_AMOUNT,
 } from "../constants";
 import { AccountOverviewReader } from "./account-overview/account-overview.reader";
+import { AccountVolumeReader } from "./account-volume/account-volume.reader";
 import { BorrowLendReader } from "./borrow-lend/borrow-lend.reader";
 import { CampaignsReader } from "./campaigns/campaigns.reader";
 import { CandlesticksReader } from "./candlesticks/candlesticks.reader";
@@ -121,6 +122,7 @@ export class DecibelReadDex {
   readonly cache: Cache;
   readonly deps: DecibelReaderDeps;
   readonly accountOverview: AccountOverviewReader;
+  readonly accountVolume: AccountVolumeReader;
   readonly borrowLend: BorrowLendReader;
   readonly campaigns: CampaignsReader;
   readonly markets: MarketsReader;
@@ -191,6 +193,7 @@ export class DecibelReadDex {
 
     this.cache = {};
     this.accountOverview = new AccountOverviewReader(this.deps);
+    this.accountVolume = new AccountVolumeReader(this.deps);
     this.borrowLend = new BorrowLendReader(this.deps);
     this.campaigns = new CampaignsReader(this.deps);
     this.markets = new MarketsReader(this.deps);

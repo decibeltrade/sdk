@@ -2,6 +2,7 @@ import { z } from "zod/v4";
 
 // Export all types from readers
 export * from "./account-overview/account-overview.types";
+export * from "./account-volume/account-volume.types";
 export * from "./asset-type.types";
 export * from "./borrow-lend/borrow-lend.types";
 export * from "./campaigns/campaigns.types";

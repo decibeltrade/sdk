@@ -67,9 +67,9 @@ export const FeeScheduleSchema = z.object({
  */
 export const ProductFeeStateSchema = z.object({
   /**
-   * This product's fee tier index (0 = base). Perp's tier comes from
-   * perp-only window volume; spot's from the WEIGHTED cross-product volume.
-   * The two can differ for the same user.
+   * This product's fee tier index (0 = base). Perp and spot share one tier,
+   * set by the WEIGHTED cross-product volume across every subaccount of the
+   * owner; only their rate ladders differ.
    */
   fee_tier: z.number(),
   /** Rate ladder for THIS product (spot bps differ from perp at every tier) */
@@ -93,7 +93,7 @@ export const ProductFeeStateSchema = z.object({
 export const VolumeWeightsSchema = z.object({
   /** Perp volume multiplier (e.g. 1.0) */
   perp: z.number(),
-  /** Spot volume multiplier (e.g. 2.0) */
+  /** Spot volume multiplier (e.g. 4.0) */
   spot: z.number(),
 });
 
@@ -125,7 +125,7 @@ export const UserFeesSchema = z.object({
   perp: ProductFeeStateSchema.optional(), // TODO: Remove optional once back-end is deployed
   /** Spot-side fee state (rates, ladder, raw volume history) */
   spot: ProductFeeStateSchema.optional(), // TODO: Remove optional once back-end is deployed
-  /** Weighted cross-product volume driving `spot.fee_tier` (USD, whole-dollar integer string) */
+  /** Weighted cross-product volume driving both `perp.fee_tier` and `spot.fee_tier` (USD, whole-dollar integer string) */
   weighted_volume_usd: z.string().optional(), // TODO: Remove optional once back-end is deployed
   /** The multipliers used to compute `weighted_volume_usd` */
   volume_weights: VolumeWeightsSchema.optional(), // TODO: Remove optional once back-end is deployed
