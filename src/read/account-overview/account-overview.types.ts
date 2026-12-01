@@ -217,6 +217,11 @@ export const AccountOverviewObjectSchema = z.object({
    */
   cross_free_collateral: z.number().optional(), // TODO: Remove optional once back-end is deployed
   /**
+   * USDC reserved on the cross balance for queued withdrawals and pending vault redemptions.
+   * Already deducted from free collateral, available to trade and USDC withdrawable.
+   */
+  reserved_collateral: z.number().optional(), // TODO: Remove optional once back-end is deployed
+  /**
    * Spot inventory + open-order reservations + trading metrics for this
    * subaccount. NULL for wallet-only owners or when spot enrichment fails.
    */
