@@ -47,7 +47,7 @@ const read = new DecibelReadDex(TESTNET_CONFIG, {
 const markets = await read.markets.getAll();
 
 // Get account overview
-const account = await read.accountOverview.getByAddr("0x...account");
+const account = await read.accountOverview.getByAddr({ subAddr: "0x...account" });
 
 // Get market prices
 const prices = await read.marketPrices.getAll();
@@ -276,7 +276,13 @@ Get comprehensive account information including balances and positions.
 
 ```typescript
 // Get account overview
-const overview = await readDex.accountOverview.getByAddr("subaccount_address", "30d"); // volume_window = "30d"
+const overview = await readDex.accountOverview.getByAddr({
+  subAddr: "subaccount_address",
+  volumeWindow: "30d",
+  includePerformance: true,
+});
+console.log(overview.state_version, overview.realized_pnl);
+console.log(overview.performance?.all_time_return, overview.performance?.as_of);
 
 // Subscribe to real-time account updates
 const unsubscribe = readDex.accountOverview.subscribeByAddr("subaccount_address", (data) =>
@@ -286,6 +292,26 @@ const unsubscribe = readDex.accountOverview.subscribeByAddr("subaccount_address"
 // Later, unsubscribe
 unsubscribe();
 ```
+
+Base fields share one `state_version`, including cumulative PnL, fees, spot and borrow/lend.
+`state_timestamp_ms` is the last processed chain timestamp. Replace the complete base when a newer
+WS snapshot arrives; do not add trade-event PnL to a versioned overview.
+
+Historical fields live in `performance`, which is null unless requested through `includePerformance`
+or `volumeWindow`. Its `as_of` records the live version used by the calculation, the newest stored
+historical snapshot timestamp, and the cash-flow/volume version bounds. Historical snapshots are
+independent of the base; their timestamp labels do not imply a common transaction snapshot.
+`performance.unavailable` explains missing historical data. The SDK keeps flat historical properties
+as compatibility aliases; new code should use `performance`. HTTP and WS responses retain these
+same eight flat fields for older SDKs and already-open browser tabs. They are null when history is
+not requested. The updated SDK accepts older servers too, so frontend and backend can roll out
+independently. Removing the flat fields requires a separate, announced compatibility change.
+
+When merging HTTP and WS updates, compare `state_version` for both sources so a delayed HTTP
+response cannot replace a newer base. Keep historical performance separately.
+The exported `accountOverviewPerformanceAliases(overview)` helper derives the eight flat historical
+aliases from `overview.performance`, or uses legacy flat fields when the nested field is absent.
+A null performance object clears these aliases to null.
 
 ### User Fees
 

@@ -146,7 +146,32 @@ export const BorrowLendOverviewSectionSchema = z.object({
   borrow_capacity_usdc: uintString,
 });
 
+export const AccountHistoricalPerformanceSchema = z.object({
+  as_of: z.object({
+    state_version: z.number().nullable(),
+    historical_snapshot_unix_ms: z.number().nullable(),
+    cash_flows_version: z.number().nullable(),
+    volume_version: z.number().nullable(),
+    volume_updated_at_unix_ms: z.number().nullable().optional(),
+  }),
+  volume: z.number().nullable(),
+  net_deposits: z.number().nullable(),
+  all_time_return: z.number().nullable(),
+  pnl_90d: z.number().nullable(),
+  sharpe_ratio: z.number().nullable(),
+  max_drawdown: z.number().nullable(),
+  weekly_win_rate_12w: z.number().nullable(),
+  average_cash_position: z.number().nullable(),
+  average_leverage: z.number().nullable(),
+  cross_account_position: z.number().nullable(),
+  unavailable: z.string().nullable(),
+});
+
 export const AccountOverviewObjectSchema = z.object({
+  state_version: z.number().nullable().optional(),
+  valuation_unavailable: z.string().nullable().optional(),
+  state_timestamp_ms: z.number().nullable().optional(),
+  performance: AccountHistoricalPerformanceSchema.nullable().optional(),
   perp_equity_balance: z.number(),
   perp_equity_haircutted: z.number().optional(),
   unrealized_pnl: z.number(),
@@ -154,6 +179,7 @@ export const AccountOverviewObjectSchema = z.object({
   cross_margin_ratio: z.number(),
   maintenance_margin: z.number(),
   cross_account_leverage_ratio: z.number().nullable(),
+  /** Compatibility aliases for consumers released before nested performance. */
   volume: z.number().nullable(),
   /** Net deposits (total deposits - total withdrawals) in USDC */
   net_deposits: z.number().nullable().optional(), // TODO: Remove optional once back-end is deployed
@@ -258,14 +284,45 @@ function isolateBorrowLendSection(raw: unknown): unknown {
   };
 }
 
+function normalizeAccountOverview(raw: unknown): unknown {
+  const isolated = isolateBorrowLendSection(raw);
+  if (typeof isolated !== "object" || isolated === null || !("performance" in isolated))
+    return isolated;
+  const parsed = AccountHistoricalPerformanceSchema.nullable().safeParse(isolated.performance);
+  if (!parsed.success) {
+    // Without valid source metadata, treat flat aliases as legacy history.
+    const legacy = { ...isolated, performance: undefined } as Partial<AccountOverview>;
+    return { ...legacy, ...accountOverviewPerformanceAliases(legacy) };
+  }
+  return {
+    ...isolated,
+    performance: parsed.data,
+    ...accountOverviewPerformanceAliases({ performance: parsed.data }),
+  };
+}
+
+export function accountOverviewPerformanceAliases(overview: Partial<AccountOverview> | undefined) {
+  const performance = overview?.performance === undefined ? overview : overview.performance;
+  return {
+    volume: performance?.volume ?? null,
+    net_deposits: performance?.net_deposits ?? null,
+    all_time_return: performance?.all_time_return ?? null,
+    pnl_90d: performance?.pnl_90d ?? null,
+    sharpe_ratio: performance?.sharpe_ratio ?? null,
+    max_drawdown: performance?.max_drawdown ?? null,
+    weekly_win_rate_12w: performance?.weekly_win_rate_12w ?? null,
+    average_cash_position: performance?.average_cash_position ?? null,
+  };
+}
+
 export const AccountOverviewSchema = z.preprocess(
-  isolateBorrowLendSection,
+  normalizeAccountOverview,
   AccountOverviewObjectSchema,
 );
 
 export const AccountOverviewWsMessageSchema = z.object({
   account_overview: z.preprocess(
-    isolateBorrowLendSection,
+    normalizeAccountOverview,
     AccountOverviewObjectSchema.omit({ volume: true }),
   ),
 });

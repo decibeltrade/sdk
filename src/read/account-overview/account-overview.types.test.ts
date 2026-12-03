@@ -1,6 +1,10 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import {
+  AccountOverviewObjectSchema,
+  accountOverviewPerformanceAliases,
   AccountOverviewSchema,
   AccountOverviewWsMessageSchema,
   BorrowLendOverviewSectionSchema,
@@ -30,6 +34,26 @@ const BASE_OVERVIEW = {
   liquidation_fees_paid: null,
   liquidation_losses: null,
 };
+
+describe("historical compatibility aliases", () => {
+  it("keeps legacy fields until a nested performance object is available", () => {
+    expect(accountOverviewPerformanceAliases({ pnl_90d: 7, volume: 20 })).toMatchObject({
+      pnl_90d: 7,
+      volume: 20,
+      all_time_return: null,
+    });
+  });
+
+  it("clears legacy values when performance is explicitly null", () => {
+    const aliases = accountOverviewPerformanceAliases({
+      performance: null,
+      pnl_90d: 7,
+      volume: 20,
+    });
+    expect(Object.values(aliases)).toEqual(Array(8).fill(null));
+    expect(accountOverviewPerformanceAliases(undefined)).toEqual(aliases);
+  });
+});
 
 const BORROW_LEND_SECTION = {
   owner: "0xa",
@@ -278,4 +302,108 @@ describe("BorrowLendOverviewSectionSchema rescue_enabled", () => {
       BorrowLendOverviewSectionSchema.parse({ ...section, rescue_enabled: value }),
     ).toThrow();
   });
+});
+
+describe("account overview snapshot contract", () => {
+  it("serves the generated Rust response to both legacy and current HTTP/WS parsers", () => {
+    const spec = JSON.parse(
+      readFileSync(
+        new URL("../../../../../../docs/api-reference/asyncapi.json", import.meta.url),
+        "utf8",
+      ),
+    ) as {
+      components: {
+        messages: {
+          AccountOverviewMessage: {
+            examples: [{ payload: { account_overview: Record<string, unknown> } }];
+          };
+        };
+      };
+    };
+    const message = spec.components.messages.AccountOverviewMessage.examples[0].payload;
+    // The pre-migration schema requires flat history and has no normalization step.
+    const legacy = AccountOverviewObjectSchema.omit({
+      state_version: true,
+      state_timestamp_ms: true,
+      performance: true,
+    });
+    for (const parser of [legacy, AccountOverviewSchema]) {
+      const parsed = parser.parse(message.account_overview);
+      expect(parsed.volume).toBe(message.account_overview.volume);
+      expect(parsed.pnl_90d).toBe(message.account_overview.pnl_90d);
+      expect(parsed.perp_equity_balance).toBe(message.account_overview.perp_equity_balance);
+    }
+    expect(legacy.omit({ volume: true }).parse(message.account_overview).pnl_90d).toBe(
+      message.account_overview.pnl_90d,
+    );
+    expect(AccountOverviewWsMessageSchema.parse(message).account_overview.pnl_90d).toBe(
+      message.account_overview.pnl_90d,
+    );
+  });
+
+  it("reads nested performance and keeps SDK compatibility aliases", () => {
+    const parsed = AccountOverviewSchema.parse({
+      ...BASE_OVERVIEW,
+      state_version: 123,
+      state_timestamp_ms: 456,
+      performance: {
+        as_of: {
+          state_version: 123,
+          historical_snapshot_unix_ms: 400,
+          cash_flows_version: 123,
+          volume_version: null,
+        },
+        volume: null,
+        net_deposits: 100,
+        all_time_return: 10,
+        pnl_90d: 5,
+        sharpe_ratio: null,
+        max_drawdown: null,
+        weekly_win_rate_12w: null,
+        average_cash_position: null,
+        average_leverage: null,
+        cross_account_position: null,
+        unavailable: null,
+      },
+    });
+    expect(parsed.performance?.as_of.historical_snapshot_unix_ms).toBe(400);
+    expect(parsed.all_time_return).toBe(10);
+    expect(parsed.net_deposits).toBe(100);
+    expect(parsed.state_version).toBe(123);
+  });
+
+  it("accepts a base-only wire response without historical fields", () => {
+    const historicalFields = new Set([
+      "volume",
+      "all_time_return",
+      "pnl_90d",
+      "sharpe_ratio",
+      "max_drawdown",
+      "weekly_win_rate_12w",
+      "average_cash_position",
+    ]);
+    const wire = {
+      ...Object.fromEntries(
+        Object.entries(BASE_OVERVIEW).filter(([key]) => !historicalFields.has(key)),
+      ),
+      state_version: 123,
+      performance: null,
+    };
+    const parsed = AccountOverviewSchema.parse(wire);
+    expect(parsed.performance).toBeNull();
+    expect(parsed.all_time_return).toBeNull();
+  });
+});
+
+it("isolates malformed history from the base overview", () => {
+  const parsed = AccountOverviewSchema.parse({
+    ...BASE_OVERVIEW,
+    performance: { as_of: "invalid" },
+    pnl_90d: 42,
+    volume: 123,
+  });
+  expect(parsed.performance).toBeUndefined();
+  expect(parsed.pnl_90d).toBe(42);
+  expect(parsed.volume).toBe(123);
+  expect(parsed.perp_equity_balance).toBe(BASE_OVERVIEW.perp_equity_balance);
 });
