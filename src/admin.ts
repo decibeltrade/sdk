@@ -1,6 +1,7 @@
 import { AccountAddress, createObjectAddress } from "@aptos-labs/ts-sdk";
 
 import { BaseSDK } from "./base";
+import { toU64String, type U64Input } from "./u64";
 import { getMarketAddr } from "./utils";
 
 export class DecibelAdminDex extends BaseSDK {
@@ -374,6 +375,16 @@ export class DecibelAdminDex extends BaseSDK {
       function: `${this.config.deployment.package}::admin_apis::set_market_adl_trigger_threshold`,
       typeArguments: [],
       functionArguments: [marketAddr, threshold],
+    });
+  }
+
+  /** Daily funding cap in chain units (10_000 = 1%). Requires MarketRiskGovernor. */
+  async setMarketDailyFundingCap(marketName: string, dailyFundingCap: U64Input) {
+    const marketAddr = getMarketAddr(marketName, this.config.deployment.perpEngineGlobal);
+    return await this.sendTx({
+      function: `${this.config.deployment.package}::admin_apis::set_market_daily_funding_cap`,
+      typeArguments: [],
+      functionArguments: [marketAddr, toU64String(dailyFundingCap, "dailyFundingCap")],
     });
   }
 
