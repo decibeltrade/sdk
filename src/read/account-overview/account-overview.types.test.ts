@@ -403,3 +403,22 @@ it("isolates malformed history from the base overview", () => {
   expect(parsed.volume).toBe(123);
   expect(parsed.perp_equity_balance).toBe(BASE_OVERVIEW.perp_equity_balance);
 });
+
+describe("AccountOverviewSchema reserved_collateral", () => {
+  it("keeps the reserved amount", () => {
+    const parsed = AccountOverviewSchema.parse({ ...BASE_OVERVIEW, reserved_collateral: 400 });
+    expect(parsed.reserved_collateral).toBe(400);
+  });
+
+  it("tolerates an older server that does not send it", () => {
+    expect(AccountOverviewSchema.parse(BASE_OVERVIEW).reserved_collateral).toBeUndefined();
+  });
+
+  it("is inherited by the WS message", () => {
+    const { volume: _volume, ...wsOverview } = BASE_OVERVIEW;
+    const parsed = AccountOverviewWsMessageSchema.parse({
+      account_overview: { ...wsOverview, reserved_collateral: 25 },
+    });
+    expect(parsed.account_overview.reserved_collateral).toBe(25);
+  });
+});
