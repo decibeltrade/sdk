@@ -7,6 +7,7 @@ import { FetchError } from "../../utils";
 import { DecibelWsSubscription } from "../ws-subscription";
 import accountBorrower from "./__fixtures__/account_borrower.json";
 import pool from "./__fixtures__/pool.json";
+import previewAllowed from "./__fixtures__/preview_allowed.json";
 import rateHistory from "./__fixtures__/rate_history.json";
 import { BorrowLendReader } from "./borrow-lend.reader";
 
@@ -447,5 +448,40 @@ describe("BorrowLendReader.getRateHistory", () => {
     await expect(
       createReader().getRateHistory({ startTimestamp: 1, endTimestamp: 2 }),
     ).rejects.toThrow();
+  });
+});
+
+describe("BorrowLendReader.getPreview", () => {
+  it("sends only the account when no action is given", async () => {
+    const spy = mockFetchJson(previewAllowed);
+
+    const result = await createReader().getPreview({ account: ACCOUNT });
+
+    const url = calledUrl(spy);
+    expect(url.pathname).toBe("/api/v1/borrow_lend/preview");
+    expect([...url.searchParams.keys()]).toEqual(["account"]);
+    expect(result.allowed).toBe(true);
+  });
+
+  it("sends the unpledge and repay as raw-unit strings", async () => {
+    const spy = mockFetchJson(previewAllowed);
+
+    await createReader().getPreview({
+      account: ACCOUNT,
+      repayUsdc: 18446744073709551615n,
+      unpledge: { asset: "0xb1", units: "100000000" },
+    });
+
+    const url = calledUrl(spy);
+    expect(url.searchParams.get("account")).toBe(ACCOUNT);
+    expect(url.searchParams.get("repay_usdc")).toBe("18446744073709551615");
+    expect(url.searchParams.get("unpledge_asset")).toBe("0xb1");
+    expect(url.searchParams.get("unpledge_units")).toBe("100000000");
+  });
+
+  it("rejects a malformed response instead of returning it", async () => {
+    mockFetchJson({ ...previewAllowed, allowed: "yes" });
+
+    await expect(createReader().getPreview({ account: ACCOUNT })).rejects.toThrow();
   });
 });

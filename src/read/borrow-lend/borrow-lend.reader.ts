@@ -5,6 +5,7 @@ import {
   BorrowLendActivityRequestArgs,
   BorrowLendCollateralRequestArgs,
   BorrowLendPoolHistoryRequestArgs,
+  BorrowLendPreviewRequestArgs,
   BorrowLendRateHistoryRequestArgs,
   BorrowLendVaultLendingRequestArgs,
 } from "./borrow-lend.args";
@@ -14,6 +15,7 @@ import {
   BorrowLendCollateralPageSchema,
   BorrowLendPoolHistoryPageSchema,
   BorrowLendPoolSchema,
+  BorrowLendPreviewSchema,
   BorrowLendRateHistorySchema,
   VaultLendingPositionSchema,
 } from "./borrow-lend.types";
@@ -43,6 +45,23 @@ export class BorrowLendReader extends BaseReader {
       schema: BorrowLendAccountSchema,
       url: this.url("account"),
       queryParams: new URLSearchParams({ account }),
+      options: fetchOptions,
+    });
+    return response.data;
+  }
+
+  async getPreview({ fetchOptions, account, repayUsdc, unpledge }: BorrowLendPreviewRequestArgs) {
+    const queryParams = new URLSearchParams({ account });
+    if (repayUsdc !== undefined) queryParams.set("repay_usdc", repayUsdc.toString());
+    if (unpledge !== undefined) {
+      queryParams.set("unpledge_asset", unpledge.asset);
+      queryParams.set("unpledge_units", unpledge.units.toString());
+    }
+
+    const response = await this.getRequest({
+      schema: BorrowLendPreviewSchema,
+      url: this.url("preview"),
+      queryParams,
       options: fetchOptions,
     });
     return response.data;

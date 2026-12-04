@@ -10,7 +10,8 @@
       "asset": "0xb",
       "decimals": 0,
       "amount": "100",
-      "value_usdc": "100"
+      "value_usdc": "100",
+      "withdrawable_units": "100"
     }
   ],
   "collateral_value_usdc": "100",

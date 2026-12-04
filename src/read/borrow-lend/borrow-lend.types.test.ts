@@ -4,6 +4,8 @@ import accountBorrower from "./__fixtures__/account_borrower.json";
 import accountLenderOnly from "./__fixtures__/account_lender_only.json";
 import collateralPage from "./__fixtures__/collateral.json";
 import pool from "./__fixtures__/pool.json";
+import previewAllowed from "./__fixtures__/preview_allowed.json";
+import previewRejected from "./__fixtures__/preview_rejected.json";
 import rateHistory from "./__fixtures__/rate_history.json";
 import {
   BORROW_LEND_HISTORY_UNAVAILABLE_REASONS,
@@ -12,6 +14,9 @@ import {
   BorrowLendCollateralPageSchema,
   BorrowLendCollateralSchema,
   BorrowLendPoolSchema,
+  BorrowLendPreviewPledgeSchema,
+  BorrowLendPreviewSchema,
+  BorrowLendPreviewStateSchema,
   BorrowLendRateHistorySchema,
   BorrowLendRatePointSchema,
 } from "./borrow-lend.types";
@@ -446,5 +451,65 @@ describe("BorrowLendCollateralSchema live testnet item", () => {
       liquidation_protocol_fee_bps: 1000,
     });
     expect(parsed.value_usdc_per_unit).toBe("634248");
+  });
+});
+
+describe("BorrowLendPreviewSchema", () => {
+  it("parses an allowed unpledge then repay with its after state", () => {
+    const parsed = BorrowLendPreviewSchema.parse(previewAllowed);
+    expect(parsed.allowed).toBe(true);
+    expect(parsed.reason).toBeNull();
+    expect(parsed.repay_applied_usdc).toBe("30");
+    expect(parsed.current.pledges[0]?.withdrawable_units).toBe("16");
+    expect(parsed.after?.pledges[0]?.amount).toBe("84");
+    expect(parsed.after?.debt_usdc).toBe("20");
+  });
+
+  it("parses a rejection with no after state and unknown withdrawable units", () => {
+    const parsed = BorrowLendPreviewSchema.parse(previewRejected);
+    expect(parsed.allowed).toBe(false);
+    expect(parsed.reason).toBe("unpledge_exceeds_pledge");
+    expect(parsed.after).toBeNull();
+    expect(parsed.current.pledges[0]?.withdrawable_units).toBeNull();
+  });
+
+  it("accepts a rejection reason added by a newer server", () => {
+    const parsed = BorrowLendPreviewSchema.parse({ ...previewRejected, reason: "brand_new" });
+    expect(parsed.reason).toBe("brand_new");
+  });
+
+  it("declares every key the preview, state and pledge DTOs emit", () => {
+    const keys = (value: object) => Object.keys(value).sort();
+    expect(Object.keys(BorrowLendPreviewSchema.shape).sort()).toEqual(keys(previewAllowed));
+    expect(Object.keys(BorrowLendPreviewStateSchema.shape).sort()).toEqual(
+      keys(previewAllowed.current),
+    );
+    expect(Object.keys(BorrowLendPreviewPledgeSchema.shape).sort()).toEqual(
+      keys(previewAllowed.current.pledges[0] ?? {}),
+    );
+  });
+
+  it("rejects a malformed withdrawable or liquidation price", () => {
+    const pledge = previewAllowed.current.pledges[0];
+    for (const bad of ["-1", "1.5", ""]) {
+      for (const field of ["withdrawable_units", "liquidation_price_usdc_per_unit"]) {
+        expect(() => BorrowLendPreviewPledgeSchema.parse({ ...pledge, [field]: bad })).toThrow();
+      }
+    }
+  });
+});
+
+describe("BorrowLendAccountSchema withdrawable_units", () => {
+  it("carries each pledge's withdrawable units", () => {
+    const parsed = BorrowLendAccountSchema.parse(accountBorrower);
+    expect(parsed.pledges[0]?.withdrawable_units).toBe("16");
+  });
+
+  it("parses a server that predates withdrawable_units", () => {
+    const pledges = accountBorrower.pledges.map(
+      ({ withdrawable_units: _withdrawable, ...rest }) => rest,
+    );
+    const parsed = BorrowLendAccountSchema.parse({ ...accountBorrower, pledges });
+    expect(parsed.pledges[0]?.withdrawable_units).toBeUndefined();
   });
 });

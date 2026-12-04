@@ -1,0 +1,47 @@
+{
+  "account": "0xa",
+  "indices_as_of_secs": "1000",
+  "repay_applied_usdc": "30",
+  "allowed": true,
+  "reason": null,
+  "current": {
+    "debt_usdc": "50",
+    "collateral_value_usdc": "100",
+    "max_weighted_collateral_usdc": "80",
+    "target_weighted_collateral_usdc": "60",
+    "ltv_bps": "5000",
+    "liquidatable": false,
+    "borrow_capacity_usdc": "10",
+    "pledges": [
+      {
+        "asset": "0xb",
+        "decimals": 0,
+        "amount": "100",
+        "value_usdc": "100",
+        "price_usdc_per_unit": "1",
+        "withdrawable_units": "16",
+        "liquidation_price_usdc_per_unit": "0"
+      }
+    ]
+  },
+  "after": {
+    "debt_usdc": "20",
+    "collateral_value_usdc": "84",
+    "max_weighted_collateral_usdc": "67",
+    "target_weighted_collateral_usdc": "50",
+    "ltv_bps": "2380",
+    "liquidatable": false,
+    "borrow_capacity_usdc": "30",
+    "pledges": [
+      {
+        "asset": "0xb",
+        "decimals": 0,
+        "amount": "84",
+        "value_usdc": "84",
+        "price_usdc_per_unit": "1",
+        "withdrawable_units": "50",
+        "liquidation_price_usdc_per_unit": "0"
+      }
+    ]
+  }
+}

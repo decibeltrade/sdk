@@ -6,6 +6,12 @@ export interface BorrowLendAccountRequestArgs extends BaseRequestArgs {
   account: string;
 }
 
+export interface BorrowLendPreviewRequestArgs extends BaseRequestArgs {
+  account: string;
+  repayUsdc?: bigint | string;
+  unpledge?: { asset: string; units: bigint | string };
+}
+
 /** `offset` 0-10000; `limit` 1-200, server default 10. */
 export type BorrowLendCollateralRequestArgs = BaseRequestArgs & PageParams;
 

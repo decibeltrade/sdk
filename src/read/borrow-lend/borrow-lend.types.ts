@@ -78,6 +78,8 @@ export const BorrowLendAccountSchema = z.object({
       decimals,
       amount: uintString,
       value_usdc: uintString,
+      /** Upper bound on an unpledge now. Null while perp orders rest. */
+      withdrawable_units: uintString.nullable().optional(), // TODO: Remove optional once back-end is deployed
     }),
   ),
   collateral_value_usdc: uintString,
@@ -173,7 +175,51 @@ export const BorrowLendPoolHistoryPageSchema = z.object({
   next_cursor: z.string().nullable(),
 });
 
+export const BORROW_LEND_PREVIEW_REJECTIONS = [
+  "unpledge_exceeds_pledge",
+  "unpledge_exceeds_withdrawable",
+  "pending_orders",
+] as const;
+
+export type BorrowLendPreviewRejection = (typeof BORROW_LEND_PREVIEW_REJECTIONS)[number];
+
+export const BorrowLendPreviewPledgeSchema = z.object({
+  asset: z.string(),
+  decimals,
+  amount: uintString,
+  value_usdc: uintString,
+  price_usdc_per_unit: uintString,
+  withdrawable_units: uintString.nullable(),
+  liquidation_price_usdc_per_unit: uintString.nullable(),
+});
+
+export const BorrowLendPreviewStateSchema = z.object({
+  debt_usdc: uintString,
+  collateral_value_usdc: uintString,
+  max_weighted_collateral_usdc: uintString,
+  target_weighted_collateral_usdc: uintString,
+  /** Null when there is debt but no collateral value. */
+  ltv_bps: uintString.nullable(),
+  liquidatable: z.boolean(),
+  borrow_capacity_usdc: uintString,
+  pledges: z.array(BorrowLendPreviewPledgeSchema),
+});
+
+/** `after` is null only when the unpledge exceeds the pledge. */
+export const BorrowLendPreviewSchema = z.object({
+  account: z.string(),
+  indices_as_of_secs: uintString,
+  repay_applied_usdc: uintString,
+  allowed: z.boolean(),
+  reason: z.union([z.enum(BORROW_LEND_PREVIEW_REJECTIONS), z.string()]).nullable(),
+  current: BorrowLendPreviewStateSchema,
+  after: BorrowLendPreviewStateSchema.nullable(),
+});
+
 export type BorrowLendPool = z.infer<typeof BorrowLendPoolSchema>;
+export type BorrowLendPreview = z.infer<typeof BorrowLendPreviewSchema>;
+export type BorrowLendPreviewState = z.infer<typeof BorrowLendPreviewStateSchema>;
+export type BorrowLendPreviewPledge = z.infer<typeof BorrowLendPreviewPledgeSchema>;
 export type BorrowLendCollateral = z.infer<typeof BorrowLendCollateralSchema>;
 export type BorrowLendCollateralPage = z.infer<typeof BorrowLendCollateralPageSchema>;
 export type BorrowLendAccount = z.infer<typeof BorrowLendAccountSchema>;
