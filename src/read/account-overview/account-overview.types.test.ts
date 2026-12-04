@@ -329,16 +329,12 @@ describe("account overview snapshot contract", () => {
     });
     for (const parser of [legacy, AccountOverviewSchema]) {
       const parsed = parser.parse(message.account_overview);
-      expect(parsed.volume).toBe(message.account_overview.volume);
-      expect(parsed.pnl_90d).toBe(message.account_overview.pnl_90d);
+      expect(parsed.volume).toBeNull();
+      expect(parsed.pnl_90d).toBeNull();
       expect(parsed.perp_equity_balance).toBe(message.account_overview.perp_equity_balance);
     }
-    expect(legacy.omit({ volume: true }).parse(message.account_overview).pnl_90d).toBe(
-      message.account_overview.pnl_90d,
-    );
-    expect(AccountOverviewWsMessageSchema.parse(message).account_overview.pnl_90d).toBe(
-      message.account_overview.pnl_90d,
-    );
+    expect(legacy.omit({ volume: true }).parse(message.account_overview).pnl_90d).toBeNull();
+    expect(AccountOverviewWsMessageSchema.parse(message).account_overview.pnl_90d).toBeNull();
   });
 
   it("reads nested performance and keeps SDK compatibility aliases", () => {

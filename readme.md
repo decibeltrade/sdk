@@ -299,13 +299,24 @@ WS snapshot arrives; do not add trade-event PnL to a versioned overview.
 
 Historical fields live in `performance`, which is null unless requested through `includePerformance`
 or `volumeWindow`. Its `as_of` records the live version used by the calculation, the newest stored
-historical snapshot timestamp, and the cash-flow/volume version bounds. Historical snapshots are
-independent of the base; their timestamp labels do not imply a common transaction snapshot.
+historical snapshot timestamp, and the cash-flow cut (which may trail live state). Volume uses the
+existing daily aggregation: `volume_updated_at_unix_ms` is the newest selected row's refresh time,
+not a complete-through cursor; `volume_version` is null. Historical sources are independent of
+the base. The original base is kept while history loads. `all_time_return` uses equity and cash
+flows at their separate documented cuts.
 `performance.unavailable` explains missing historical data. The SDK keeps flat historical properties
 as compatibility aliases; new code should use `performance`. HTTP and WS responses retain these
 same eight flat fields for older SDKs and already-open browser tabs. They are null when history is
 not requested. The updated SDK accepts older servers too, so frontend and backend can roll out
 independently. Removing the flat fields requires a separate, announced compatibility change.
+
+A legacy HTTP response resets the versioned cache after rollback, so legacy WS updates can resume.
+Deploy versioned WS before versioned HTTP. Versioned `pnl_90d` refreshes with HTTP history at its
+`as_of`; it does not receive trade-event deltas.
+
+`valuation_unavailable` marks missing collateral/vault prices. Equity excludes unpriced assets;
+cross withdrawals and buying power are withheld until prices recover. Borrow/lend errors mark
+`borrow_lend_unavailable` without hiding the rest of the overview.
 
 When merging HTTP and WS updates, compare `state_version` for both sources so a delayed HTTP
 response cannot replace a newer base. Keep historical performance separately.
