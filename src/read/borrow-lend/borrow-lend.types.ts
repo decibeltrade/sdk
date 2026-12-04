@@ -133,6 +133,11 @@ export const BorrowLendActivitySchema = z.object({
   is_full_repay: z.boolean(),
   target_amount: uintString,
   insurance_amount: uintString,
+  /** Liquidation only, USDC atoms per whole unit. */
+  seize_price: uintString.nullable().optional(),
+  /** Liquidation only, USDC atoms. */
+  seize_value_usdc: uintString.nullable().optional(),
+  liquidation_bonus_usdc: uintString.nullable().optional(),
 });
 
 export const BorrowLendActivityPageSchema = z.object({

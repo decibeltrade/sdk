@@ -246,6 +246,40 @@ describe("BorrowLendActivitySchema", () => {
       expect(() => BorrowLendActivitySchema.parse({ ...liquidation, [field]: bad })).toThrow();
     }
   });
+
+  const derived = ["seize_price", "seize_value_usdc", "liquidation_bonus_usdc"] as const;
+
+  it("parses the derived seize price, value and bonus", () => {
+    const parsed = BorrowLendActivitySchema.parse({
+      ...liquidation,
+      seize_price: "386582",
+      seize_value_usdc: "91172",
+      liquidation_bonus_usdc: "6360",
+    });
+    expect(parsed.seize_price).toBe("386582");
+    expect(parsed.seize_value_usdc).toBe("91172");
+    expect(parsed.liquidation_bonus_usdc).toBe("6360");
+  });
+
+  it("accepts null derived fields and rows from servers that omit them", () => {
+    const nulls = BorrowLendActivitySchema.parse({
+      ...liquidation,
+      seize_price: null,
+      seize_value_usdc: null,
+      liquidation_bonus_usdc: null,
+    });
+    const omitted = BorrowLendActivitySchema.parse(liquidation);
+    for (const field of derived) {
+      expect(nulls[field]).toBeNull();
+      expect(omitted[field]).toBeUndefined();
+    }
+  });
+
+  it.each(derived)("rejects a non-u64 %s", (field) => {
+    for (const bad of ["-1", "1.5", ""]) {
+      expect(() => BorrowLendActivitySchema.parse({ ...liquidation, [field]: bad })).toThrow();
+    }
+  });
 });
 
 describe("BorrowLendRateHistorySchema", () => {
