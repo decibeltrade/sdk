@@ -26,6 +26,7 @@ export class UserTradeHistoryReader extends BaseReader {
     endTimestamp,
     sortDir,
     assetType = "perp",
+    closesOnly,
     fetchOptions,
   }: UserTradeHistoryRequestArgs) {
     const queryParams: Record<string, string> = {
@@ -39,6 +40,7 @@ export class UserTradeHistoryReader extends BaseReader {
     if (sortDir !== undefined) queryParams.sort_dir = sortDir;
     const assetTypeParam = toAssetTypeParam(assetType);
     if (assetTypeParam !== undefined) queryParams.asset_type = assetTypeParam;
+    if (closesOnly) queryParams.closes_only = "true";
 
     const response = await this.getRequest({
       schema: UserTradesSchema,

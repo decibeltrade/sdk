@@ -17,6 +17,8 @@ export interface UserTradeHistoryRequestArgs extends BaseRequestArgs, HistoryFil
    * for client-side demux.
    */
   assetType?: AssetTypeFilter;
+  /** Only perp fills that closed a position; the server leaves spot rows out. */
+  closesOnly?: boolean;
 }
 
 export const UserTradeSchema = z.object({
