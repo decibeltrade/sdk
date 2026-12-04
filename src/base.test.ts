@@ -709,3 +709,124 @@ describe("failed_decryption surfaces to the caller", () => {
     });
   });
 });
+
+describe("transaction expiry follows the server clock", () => {
+  const NOW = new Date("2026-01-01T00:00:00.000Z");
+  const DELTA_MS = -90_000;
+  const SERVER_EXPIRY_SECS = Math.floor((NOW.getTime() + DELTA_MS) / 1000) + 20;
+  const sender = AccountAddress.from("0xabc".padEnd(66, "0"));
+  const payload: InputGenerateTransactionPayloadData = {
+    function: "0x1::test::submit",
+    functionArguments: [],
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    vi.mocked(buildTransaction).mockReset();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("E1: an encrypted build expires at server time, not device time", async () => {
+    const sdk = new BaseSDK(TESTNET_CONFIG, Account.generate(), { timeDeltaMs: DELTA_MS });
+    vi.mocked(buildTransaction).mockResolvedValue({ rawTransaction: { payload: {} } } as never);
+    await (
+      sdk as unknown as {
+        buildEncryptedTx(
+          p: InputGenerateTransactionPayloadData,
+          s: AccountAddress,
+        ): Promise<unknown>;
+      }
+    ).buildEncryptedTx(payload, sender);
+    expect(vi.mocked(buildTransaction).mock.calls[0]?.[0].options).toMatchObject({
+      expireTimestamp: SERVER_EXPIRY_SECS,
+    });
+  });
+
+  it("E2: a build without a bundled ABI expires at server time, not device time", async () => {
+    const sdk = new BaseSDK(TESTNET_CONFIG, Account.generate(), { timeDeltaMs: DELTA_MS });
+    const simple = vi
+      .spyOn(sdk.aptos.transaction.build, "simple")
+      .mockResolvedValue({} as SimpleTransaction);
+    await sdk.buildTx(payload, sender);
+    expect(simple.mock.calls[0]?.[0].options).toMatchObject({
+      expireTimestamp: SERVER_EXPIRY_SECS,
+    });
+  });
+});
+
+describe("beforeSend", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([false, true])(
+    "E3: holds the build until beforeSend settles (encrypted: %s)",
+    async (encrypted) => {
+      let release!: () => void;
+      const beforeSend = vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            release = resolve;
+          }),
+      );
+      const sdk = new SubmissionSdk(TESTNET_CONFIG, Account.generate(), {
+        skipSimulate: true,
+        beforeSend,
+      });
+      const internals = sdk as unknown as {
+        encryptionBlocker(): Promise<undefined>;
+        buildEncryptedTx(): Promise<SimpleTransaction>;
+        signAndSubmit(): Promise<unknown>;
+      };
+      vi.spyOn(internals, "encryptionBlocker").mockResolvedValue(undefined);
+      vi.spyOn(internals, "signAndSubmit").mockResolvedValue({});
+      const plainBuild = vi.spyOn(sdk, "buildTx").mockResolvedValue({} as SimpleTransaction);
+      const encryptedBuild = vi
+        .spyOn(internals, "buildEncryptedTx")
+        .mockResolvedValue({} as SimpleTransaction);
+
+      const sent = sdk.send(encrypted);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(beforeSend).toHaveBeenCalledTimes(1);
+      expect(plainBuild).not.toHaveBeenCalled();
+      expect(encryptedBuild).not.toHaveBeenCalled();
+
+      release();
+      await sent;
+      expect(encrypted ? encryptedBuild : plainBuild).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([false, true])(
+    "E4: reports a failing beforeSend as not submitted without building (encrypted: %s)",
+    async (encrypted) => {
+      const settled = vi.fn();
+      const sdk = new SubmissionSdk(TESTNET_CONFIG, Account.generate(), {
+        skipSimulate: true,
+        beforeSend: () => Promise.reject(new Error("clock")),
+        onTransactionSettled: settled,
+      });
+      const plainBuild = vi.spyOn(sdk, "buildTx").mockResolvedValue({} as SimpleTransaction);
+
+      await expect(sdk.send(encrypted)).rejects.toMatchObject({
+        submission: { outcome: "not-submitted" },
+      });
+      expect(plainBuild).not.toHaveBeenCalled();
+      expect(settled).toHaveBeenCalledWith(
+        expect.objectContaining({ success: false, encryptionRequested: encrypted }),
+      );
+    },
+  );
+  it("E5: leaves the build helpers for custom signing to the caller", async () => {
+    const beforeSend = vi.fn(() => Promise.resolve());
+    const sdk = new BaseSDK(TESTNET_CONFIG, Account.generate(), { beforeSend });
+    vi.spyOn(sdk.aptos.transaction.build, "simple").mockResolvedValue({} as SimpleTransaction);
+    await sdk.buildTx(
+      { function: "0x1::test::submit", functionArguments: [] },
+      AccountAddress.from("0xabc".padEnd(66, "0")),
+    );
+    expect(beforeSend).not.toHaveBeenCalled();
+  });
+});

@@ -35,7 +35,7 @@ import {
   TransactionSubmissionError,
   type TransactionSubmissionFailure,
 } from "./submission-error";
-import { buildSimpleTransactionSync } from "./transaction-builder";
+import { buildSimpleTransactionSync, generateExpireTimestamp } from "./transaction-builder";
 import {
   errorToMessage,
   generateRandomReplayProtectionNonce,
@@ -65,6 +65,7 @@ export interface Options {
    * provider. Callback errors are swallowed.
    */
   onTransactionSettled?: (metrics: TransactionSettledMetrics) => void;
+  beforeSend?: () => Promise<void>;
 }
 
 /** Per-transaction telemetry passed to `Options.onTransactionSettled`. */
@@ -151,6 +152,7 @@ export class BaseSDK {
   private readonly abi: ABIData | undefined;
   private readonly gasPriceManager: GasPriceManager | undefined;
   private readonly onTransactionSettled: Options["onTransactionSettled"];
+  private readonly beforeSend: Options["beforeSend"];
   // Memoized probe. We cache the Promise so concurrent callers share a single
   // getLedgerInfo round-trip, and re-probe once it is older than
   // NODE_SUPPORT_PROBE_TTL_MS. A probe that fails before any answer was ever
@@ -216,6 +218,7 @@ export class BaseSDK {
     this.gasPriceManager = opts?.gasPriceManager;
     this.timeDeltaMs = opts?.timeDeltaMs ?? 0;
     this.onTransactionSettled = opts?.onTransactionSettled;
+    this.beforeSend = opts?.beforeSend;
   }
 
   private getABI(functionId: MoveFunctionId): MoveFunction | null {
@@ -337,6 +340,7 @@ export class BaseSDK {
           replayProtectionNonce,
           maxGasAmount,
           gasUnitPrice,
+          expireTimestamp: generateExpireTimestamp(this.aptos.config, this.timeDeltaMs),
         },
       });
     }
@@ -375,6 +379,7 @@ export class BaseSDK {
         encrypted: true,
         replayProtectionNonce,
         gasUnitPrice: MIN_ENCRYPTED_TXN_GAS_UNIT_PRICE,
+        expireTimestamp: generateExpireTimestamp(this.aptos.config, this.timeDeltaMs),
       },
     });
     const encryptedPayload = transaction.rawTransaction.payload;
@@ -477,12 +482,22 @@ export class BaseSDK {
   }
 
   protected async sendTx(payload: InputGenerateTransactionPayloadData, opts: SendTxOpts = {}) {
-    return this.sendTxInternal(payload, opts, {
+    const ctx: SettleContext = {
       encrypted: false,
       encryptionRequested: false,
       functionId: this.extractFunctionId(payload),
       start: Date.now(),
-    });
+    };
+    await this.runBeforeSend(ctx);
+    return this.sendTxInternal(payload, opts, ctx);
+  }
+
+  private async runBeforeSend(ctx: SettleContext) {
+    try {
+      await this.beforeSend?.();
+    } catch (error) {
+      throw this.notSubmitted(ctx, error);
+    }
   }
 
   private async sendTxInternal(
@@ -552,6 +567,7 @@ export class BaseSDK {
       functionId: this.extractFunctionId(payload),
       start: Date.now(),
     };
+    await this.runBeforeSend(ctx);
     const fallbackReason = await this.encryptionBlocker();
     if (fallbackReason) {
       return this.sendTxInternal(payload, { accountOverride }, { ...ctx, fallbackReason });

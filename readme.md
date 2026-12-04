@@ -723,6 +723,11 @@ const writeDex = new DecibelWriteDex(config, account, {
 });
 ```
 
+`timeDeltaMs` shifts the device clock used for every transaction's expiry. An optional
+`beforeSend` callback is awaited at the start of every write the SDK sends, for example to refresh
+`writeDex.timeDeltaMs`; if it rejects, the transaction is not sent. The `build*Tx` helpers for
+custom signing flows don't call it.
+
 `defaultEncrypted` decides whether front-run-sensitive writes are submitted as encrypted pending
 transactions; it is readable back off the instance as `writeDex.defaultEncrypted`. Encrypted
 submission requires a fullnode that exposes an encryption key, and — when a Gas Station is
