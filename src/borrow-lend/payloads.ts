@@ -131,3 +131,19 @@ export function buildWithdrawFromCrossCollateralPayload({
     functionArguments: [subaccountAddr, assetAddr, toU64String(amount, "amount", POSITIVE)],
   };
 }
+
+export type BuildWithdrawFromSubaccountPayloadArgs = BuildDepositToSubaccountPayloadArgs;
+
+/** Draws on the subaccount's primary store first, then releases the remainder from cross. */
+export function buildWithdrawFromSubaccountPayload({
+  packageAddress,
+  subaccountAddr,
+  assetAddr,
+  amount,
+}: BuildWithdrawFromSubaccountPayloadArgs): InputEntryFunctionData {
+  return {
+    function: `${packageAddress}::dex_accounts_entry::withdraw_from_subaccount`,
+    typeArguments: [],
+    functionArguments: [subaccountAddr, assetAddr, toU64String(amount, "amount", POSITIVE)],
+  };
+}

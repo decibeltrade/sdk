@@ -8,6 +8,7 @@ import {
   buildSetBorrowRescueEnabledPayload,
   buildSupplyToLenderPoolPayload,
   buildWithdrawFromCrossCollateralPayload,
+  buildWithdrawFromSubaccountPayload,
 } from "./payloads";
 
 const PACKAGE = "0x4e110";
@@ -138,9 +139,18 @@ describe("buildDepositToSubaccountPayload / buildWithdrawFromCrossCollateralPayl
     });
   });
 
+  it("targets the primary-store-then-cross withdraw entry", () => {
+    expect(build(buildWithdrawFromSubaccountPayload, "250000000")).toEqual({
+      function: `${PACKAGE}::dex_accounts_entry::withdraw_from_subaccount`,
+      typeArguments: [],
+      functionArguments: [SUBACCOUNT, ASSET, "250000000"],
+    });
+  });
+
   describe.each([
     ["deposit", buildDepositToSubaccountPayload],
     ["withdraw", buildWithdrawFromCrossCollateralPayload],
+    ["withdraw from subaccount", buildWithdrawFromSubaccountPayload],
   ])("%s validation", (_name, fn) => {
     it.each([0, "0", BigInt(0)])("rejects zero %s", (amount) => {
       expect(() => build(fn, amount)).toThrow("amount must be greater than zero");
