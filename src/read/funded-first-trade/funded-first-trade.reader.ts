@@ -9,6 +9,7 @@ import {
 } from "./funded-first-trade.chain-fallback";
 import { computeEligibility } from "./funded-first-trade.eligibility";
 import {
+  CampaignConfig,
   CampaignLocksResponse,
   CampaignLocksResponseSchema,
   Eligibility,
@@ -69,6 +70,25 @@ export class FundedFirstTradeReader extends BaseReader {
       error,
     });
     this.deps.onChainFallback?.({ method, error });
+  }
+
+  /** Campaign-level views only, so it works without an account. */
+  async getCampaignConfig(): Promise<CampaignConfig> {
+    const campaign = this.campaignAddr;
+    const [trialConfig, tierSlate, trialsPaused, locksPaused] = await Promise.all([
+      this.viewTrialStateConfig(campaign),
+      this.viewTierSlate(campaign),
+      this.viewBool("protected_trial", "trials_paused", campaign),
+      this.viewBool("campaign_lock", "locks_paused", campaign),
+    ]);
+    return {
+      minLockAmount: trialConfig.minLockAmount,
+      expiryMs: trialConfig.expiryMs,
+      payoutAnchors: trialConfig.payoutAnchors,
+      tierSlate,
+      trialsPaused,
+      locksPaused,
+    };
   }
 
   /**

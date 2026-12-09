@@ -178,6 +178,19 @@ export type FftBlockerCode =
   | "daily_budget_exhausted"
   | "oi_cap_reached";
 
+/** Campaign-level settings read from chain; needs no account. */
+export interface CampaignConfig {
+  /** Raw USDC. */
+  minLockAmount: bigint;
+  /** Milliseconds. */
+  expiryMs: number;
+  payoutAnchors: PayoutAnchors;
+  /** Ascending durations. */
+  tierSlate: TierSlateTier[];
+  trialsPaused: boolean;
+  locksPaused: boolean;
+}
+
 /** Composed on-chain view snapshot (not a wire shape). Side-agnostic: the trial side is chosen on-chain. */
 export interface Eligibility {
   /** Raw USDC. */

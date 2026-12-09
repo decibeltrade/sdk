@@ -671,6 +671,9 @@ rows the server skips while shaping still count, so drive pagination with
 `offset + limit < total`, never by probing for an empty/short page.
 
 ```typescript
+// Campaign-level config (min lock, expiry, payout anchors, tier slate, pause flags); no account needed
+const config = await readDex.fundedFirstTrade.getCampaignConfig();
+
 // Composed on-chain eligibility snapshot (locks, credits, budgets, live tier/payout config)
 const eligibility = await readDex.fundedFirstTrade.getEligibility({ account: "account_address" });
 

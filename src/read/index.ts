@@ -52,6 +52,7 @@ import { DecibelWsSubscription } from "./ws-subscription";
 export * from "./action-utils";
 export { SOFT_BURN_WARN_RATIO } from "./funded-first-trade/funded-first-trade.eligibility";
 export type {
+  CampaignConfig,
   CampaignLocksResponse,
   Eligibility,
   FftBlockerCode,

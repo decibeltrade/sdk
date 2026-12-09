@@ -539,3 +539,109 @@ describe("FundedFirstTradeReader.getCampaignLocks", () => {
     expect(Object.fromEntries(requestedUrl(spy).searchParams)).toEqual({ account: "0xu1" });
   });
 });
+
+describe("FundedFirstTradeReader.getCampaignConfig", () => {
+  const CAMPAIGN_ADDR = "0xc1";
+  const CAMPAIGN_VIEWS = [
+    "campaign_lock::locks_paused",
+    "funded_first_trade::get_tier_config",
+    "protected_trial::trial_state_config",
+    "protected_trial::trials_paused",
+  ];
+
+  function createConfigReader(overrides: Record<string, unknown[]> = {}) {
+    const { deps } = createMockDeps();
+    const table: Record<string, unknown[]> = {
+      "protected_trial::trial_state_config": [
+        {
+          market: { inner: "0xm" },
+          expiry_ms: "420000",
+          min_lock_amount: "37000000",
+          size_decimals_pow10: "100",
+          payout_low_lock: "37000000",
+          payout_low_protected: "5000000",
+          payout_high_lock: "4321000000",
+          payout_high_protected: "111000000",
+        },
+      ],
+      "funded_first_trade::get_tier_config": [
+        {
+          __variant__: "V1",
+          tier_config_version: 3,
+          tiers: [
+            { __variant__: "V1", duration_days: 3, credits: 2, tier_rank: 1, leverage: "13" },
+            { __variant__: "V1", duration_days: 9, credits: 3, tier_rank: 2, leverage: "27" },
+          ],
+        },
+      ],
+      "protected_trial::trials_paused": [false],
+      "campaign_lock::locks_paused": [false],
+      "campaign_lock::get_owner_lock_totals": ["0", 0, "0"],
+      "user_credits::get_credit_account": [0, 0, 0, 1],
+      "protected_trial::active_trial_id_for": [{ vec: [] }],
+      "user_credits::has_ever_been_granted": [false],
+      ...overrides,
+    };
+    const calls: Array<{ fn: string; args: unknown[] }> = [];
+    const view = vi.fn(
+      ({ payload }: { payload: { function: string; functionArguments: unknown[] } }) => {
+        const fn = payload.function.split("::").slice(1).join("::");
+        calls.push({ fn, args: payload.functionArguments });
+        const result = table[fn] as unknown[] | undefined;
+        if (result === undefined) throw new Error(`unmocked view: ${payload.function}`);
+        return Promise.resolve(result);
+      },
+    );
+    deps.aptos = { view } as unknown as Aptos;
+    return { reader: new FundedFirstTradeReader(deps), calls };
+  }
+
+  it("decodes the campaign's min lock, expiry, payout anchors and tier slate", async () => {
+    const { reader } = createConfigReader();
+
+    const config = await reader.getCampaignConfig();
+
+    expect(config).toEqual({
+      minLockAmount: 37_000_000n,
+      expiryMs: 420_000,
+      payoutAnchors: {
+        lowLock: 37_000_000n,
+        lowProtected: 5_000_000n,
+        highLock: 4_321_000_000n,
+        highProtected: 111_000_000n,
+      },
+      tierSlate: [
+        { durationDays: 3, credits: 2, tierRank: 1, leverage: 13 },
+        { durationDays: 9, credits: 3, tierRank: 2, leverage: 27 },
+      ],
+      trialsPaused: false,
+      locksPaused: false,
+    });
+  });
+
+  it("reads only the four campaign-level views, each with just the campaign address", async () => {
+    const { reader, calls } = createConfigReader();
+
+    await reader.getCampaignConfig();
+
+    expect([...new Set(calls.map(({ fn }) => fn))].sort()).toEqual(CAMPAIGN_VIEWS);
+    for (const { fn, args } of calls) {
+      expect(args, fn).toEqual([CAMPAIGN_ADDR]);
+    }
+  });
+
+  it.each([
+    { trialsPaused: true, locksPaused: false },
+    { trialsPaused: false, locksPaused: true },
+  ])("reports the pause flags from their own views: %o", async (flags) => {
+    const { reader } = createConfigReader({
+      "protected_trial::trials_paused": [flags.trialsPaused],
+      "campaign_lock::locks_paused": [flags.locksPaused],
+    });
+
+    const config = await reader.getCampaignConfig();
+
+    expect(config.trialsPaused).toBe(flags.trialsPaused);
+    expect(config.locksPaused).toBe(flags.locksPaused);
+  });
+});
