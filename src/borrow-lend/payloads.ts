@@ -27,6 +27,30 @@ export function buildSupplyToLenderPoolPayload({
   };
 }
 
+export interface BuildSupplyToLenderPoolFromSubaccountPayloadArgs {
+  packageAddress: string;
+  /** Subaccount whose cross collateral is supplied; the signer must own it. */
+  subaccountAddr: string;
+  /** Base units of the pool's primary asset. */
+  amount: U64Input;
+}
+
+/**
+ * Supplies from a subaccount's cross collateral in one transaction, with no withdrawal to the
+ * wallet first. Shares land in the owner's wallet, so redeeming is unchanged.
+ */
+export function buildSupplyToLenderPoolFromSubaccountPayload({
+  packageAddress,
+  subaccountAddr,
+  amount,
+}: BuildSupplyToLenderPoolFromSubaccountPayloadArgs): InputEntryFunctionData {
+  return {
+    function: `${packageAddress}::dex_accounts_entry::supply_to_lender_pool_from_subaccount`,
+    typeArguments: [],
+    functionArguments: [subaccountAddr, toU64String(amount, "amount", POSITIVE)],
+  };
+}
+
 export interface BuildRedeemFromLenderPoolPayloadArgs {
   packageAddress: string;
   /** Account credited with the redeemed asset; must already have a perp account. */

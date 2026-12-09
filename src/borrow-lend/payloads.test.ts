@@ -6,6 +6,7 @@ import {
   buildRedeemFromLenderPoolPayload,
   buildRepayUsdcPayload,
   buildSetBorrowRescueEnabledPayload,
+  buildSupplyToLenderPoolFromSubaccountPayload,
   buildSupplyToLenderPoolPayload,
   buildWithdrawFromCrossCollateralPayload,
   buildWithdrawFromSubaccountPayload,
@@ -34,9 +35,31 @@ describe("buildSupplyToLenderPoolPayload", () => {
   });
 });
 
+describe("buildSupplyToLenderPoolFromSubaccountPayload", () => {
+  it("supplies from the subaccount's cross collateral through the owner-only entry", () => {
+    expect(
+      buildSupplyToLenderPoolFromSubaccountPayload({
+        packageAddress: PACKAGE,
+        subaccountAddr: SUBACCOUNT,
+        amount: "12500000",
+      }),
+    ).toEqual({
+      function: `${PACKAGE}::dex_accounts_entry::supply_to_lender_pool_from_subaccount`,
+      typeArguments: [],
+      functionArguments: [SUBACCOUNT, "12500000"],
+    });
+  });
+});
+
 describe("amount validation", () => {
   const builders = {
     supply: (amount: string) => buildSupplyToLenderPoolPayload({ packageAddress: PACKAGE, amount }),
+    supplyFromSubaccount: (amount: string) =>
+      buildSupplyToLenderPoolFromSubaccountPayload({
+        packageAddress: PACKAGE,
+        subaccountAddr: SUBACCOUNT,
+        amount,
+      }),
     repay: (amount: string) =>
       buildRepayUsdcPayload({
         packageAddress: PACKAGE,
