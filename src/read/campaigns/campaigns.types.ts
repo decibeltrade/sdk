@@ -10,6 +10,7 @@ export const KnownCampaignTypeNameSchema = z.enum([
   "first_funded_trial",
   "affiliate",
   "discretionary",
+  "creator",
 ]);
 
 export type KnownCampaignTypeName = z.infer<typeof KnownCampaignTypeNameSchema>;

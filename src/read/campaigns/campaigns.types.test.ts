@@ -92,8 +92,10 @@ describe("campaign response schemas", () => {
     "first_funded_trial",
     "affiliate",
     "discretionary",
+    "creator",
   ])("accepts the %s campaign type", (campaignType) => {
     expect(CampaignTypeNameSchema.parse(campaignType)).toBe(campaignType);
+    expect(KnownCampaignTypeNameSchema.parse(campaignType)).toBe(campaignType);
   });
 
   it("parses an active list containing affiliate and existing campaigns", () => {
