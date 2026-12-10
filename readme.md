@@ -589,6 +589,14 @@ const trades = await readDex.userTradeHistory.getByAddr({
   limit: 100,
 });
 
+// One order's fills (the server requires `market` with `orderId`)
+const orderFills = await readDex.userTradeHistory.getByAddr({
+  subAddr: "subaccount_address",
+  market: "market_address",
+  orderId: "order_id",
+  limit: 200,
+});
+
 // Subscribe to trade history updates
 const unsubscribe = readDex.userTradeHistory.subscribeByAddr("subaccount_address", (data) =>
   console.log("Trade history update:", data),

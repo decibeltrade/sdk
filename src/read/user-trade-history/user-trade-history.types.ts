@@ -10,6 +10,8 @@ export interface UserTradeHistoryRequestArgs extends BaseRequestArgs, HistoryFil
   offset?: number;
   /** Market address to scope the response (and its pagination) to one market. */
   market?: string;
+  /** Only this order's fills; the server requires `market` with it. */
+  orderId?: string;
   /**
    * Server-side product filter (default `"perp"`). Pass `"spot"` to scope
    * the response (and its pagination) to spot, or `"all"` to omit the param

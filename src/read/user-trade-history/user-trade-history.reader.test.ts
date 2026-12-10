@@ -54,6 +54,12 @@ describe("UserTradeHistoryReader", () => {
     );
   });
 
+  it("asks the server for one order's fills when the caller names the order", async () => {
+    expect(await requestedUrl({ subAddr: "0x1", market: "0xbtc", orderId: "42" })).toBe(
+      "https://api.testnet.example.com/api/v1/trade_history?account=0x1&limit=10&offset=0&market=0xbtc&order_id=42&asset_type=perp",
+    );
+  });
+
   it("sends no closes_only param by default", async () => {
     expect(await requestedUrl({ subAddr: "0x1" })).toBe(
       "https://api.testnet.example.com/api/v1/trade_history?account=0x1&limit=10&offset=0&asset_type=perp",
