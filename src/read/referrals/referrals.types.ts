@@ -635,3 +635,33 @@ export const AffiliateCommissionsSchema = z.object({
 });
 
 export type AffiliateCommissions = z.infer<typeof AffiliateCommissionsSchema>;
+
+/** One client's commission for one paid week. */
+export const CommissionStatementLineSchema = z.object({
+  /** Monday of the week, `YYYY-MM-DD`. */
+  week: z.string(),
+  /** 1 = direct referral, 2 = referral of a direct referral. */
+  level: z.number(),
+  client: z.string(),
+  /** For level 2, the direct referral who brought this client in; empty for level 1. */
+  referred_by: z.string().default(""),
+  /** Wallet the client logs in with (EVM/Solana), when known. */
+  external_address: z.string().default(""),
+  wallet_name: z.string().default(""),
+  commission_usd: z.number(),
+});
+
+export type CommissionStatementLine = z.infer<typeof CommissionStatementLineSchema>;
+
+/**
+ * GET /api/v1/referrals/commission-statement
+ *
+ * Per-client commission for every week the sweep paid. Rows sum per week to the paid amount.
+ */
+export const CommissionStatementSchema = z.object({
+  affiliate_account: z.string(),
+  rows: z.array(CommissionStatementLineSchema),
+  truncated: z.boolean().default(false),
+});
+
+export type CommissionStatement = z.infer<typeof CommissionStatementSchema>;
