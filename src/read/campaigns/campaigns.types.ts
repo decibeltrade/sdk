@@ -48,6 +48,9 @@ export function isKnownCampaignStatus(
   return KNOWN_CAMPAIGN_STATUSES.has(status);
 }
 
+// Defaulted: the web ships ahead of the API. 6 is USDC.
+const RewardAssetDecimalsSchema = z.number().default(6);
+
 export const CampaignMetadataHttpSchema = z
   .object({
     campaign_id: z.coerce.number(),
@@ -55,6 +58,7 @@ export const CampaignMetadataHttpSchema = z
     status: CampaignStatusNameSchema,
     title: z.string(),
     reward_asset: z.string(),
+    reward_asset_decimals: RewardAssetDecimalsSchema,
     start_ts_sec: z.coerce.number(),
     end_ts_sec: z.coerce.number(),
     claim_start_ts_sec: z.coerce.number(),
@@ -68,6 +72,7 @@ export const CampaignMetadataHttpSchema = z
     status: v.status,
     title: v.title,
     rewardAsset: v.reward_asset,
+    rewardAssetDecimals: v.reward_asset_decimals,
     startTsSec: v.start_ts_sec,
     endTsSec: v.end_ts_sec,
     claimStartTsSec: v.claim_start_ts_sec,
@@ -77,7 +82,7 @@ export const CampaignMetadataHttpSchema = z
   }));
 export type CampaignMetadataHttp = z.infer<typeof CampaignMetadataHttpSchema>;
 
-// u64 raw chain units; FE divides by 10^6 for USDC.
+// u64 raw chain units; FE divides by 10^rewardAssetDecimals.
 // readyToClaim = claimableAmount - claimedAmount - in-flight; use it for "Claim $X" CTAs.
 export const CampaignClaimSchema = z
   .object({
@@ -86,6 +91,7 @@ export const CampaignClaimSchema = z
     status: CampaignStatusNameSchema,
     title: z.string(),
     reward_asset: z.string(),
+    reward_asset_decimals: RewardAssetDecimalsSchema,
     start_ts_sec: z.coerce.number(),
     end_ts_sec: z.coerce.number(),
     claim_start_ts_sec: z.coerce.number(),
@@ -105,6 +111,7 @@ export const CampaignClaimSchema = z
     status: v.status,
     title: v.title,
     rewardAsset: v.reward_asset,
+    rewardAssetDecimals: v.reward_asset_decimals,
     startTsSec: v.start_ts_sec,
     endTsSec: v.end_ts_sec,
     claimStartTsSec: v.claim_start_ts_sec,
@@ -150,6 +157,7 @@ export type TypeBreakdown = z.infer<typeof TypeBreakdownSchema>;
 // weeklyWowBps: cumulative WoW basis points; see handle_campaigns.rs:494-497. 0 when prior cumulative is 0 or growth is non-positive.
 export const CampaignSummarySchema = z
   .object({
+    reward_asset_decimals: RewardAssetDecimalsSchema,
     lifetime_earned: z.coerce.number(),
     ready_to_claim: z.coerce.number(),
     total_claimed: z.coerce.number(),
@@ -161,6 +169,7 @@ export const CampaignSummarySchema = z
     total_claims: z.coerce.number(),
   })
   .transform((v) => ({
+    rewardAssetDecimals: v.reward_asset_decimals,
     lifetimeEarned: v.lifetime_earned,
     readyToClaim: v.ready_to_claim,
     totalClaimed: v.total_claimed,

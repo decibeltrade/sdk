@@ -112,6 +112,7 @@ describe("campaign response schemas", () => {
       endTsSec: 1703196800,
       claimStartTsSec: 1700604800,
       claimEndTsSec: 1703196800,
+      rewardAssetDecimals: 6,
       totalFunded: 100000000,
       description: undefined,
     });
@@ -192,6 +193,31 @@ describe("campaign response schemas", () => {
     expect(KnownCampaignStatusNameSchema.safeParse("unknown").success).toBe(false);
     expect(CampaignTypeNameSchema.parse("unknown")).toBe("unknown");
     expect(CampaignStatusNameSchema.parse("unknown")).toBe("unknown");
+  });
+});
+
+describe("reward_asset_decimals", () => {
+  it("is read from a campaign, a claim row and the summary", () => {
+    const withDecimals = { reward_asset_decimals: 8 };
+    const parsed = CampaignSummarySchema.parse({
+      ...summary,
+      ...withDecimals,
+      claims: [{ ...affiliateClaim, ...withDecimals }],
+    });
+
+    expect(
+      CampaignMetadataHttpSchema.parse({ ...affiliateCampaign, ...withDecimals }),
+    ).toMatchObject({ rewardAssetDecimals: 8 });
+    expect(parsed.rewardAssetDecimals).toBe(8);
+    expect(parsed.claims[0]?.rewardAssetDecimals).toBe(8);
+  });
+
+  it("defaults to 6 when the API does not send it", () => {
+    const parsed = CampaignSummarySchema.parse(summary);
+
+    expect(CampaignMetadataHttpSchema.parse(affiliateCampaign).rewardAssetDecimals).toBe(6);
+    expect(parsed.rewardAssetDecimals).toBe(6);
+    expect(parsed.claims.map((c) => c.rewardAssetDecimals)).toEqual([6, 6]);
   });
 });
 

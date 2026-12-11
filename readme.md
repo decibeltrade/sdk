@@ -267,7 +267,8 @@ Campaign metadata, `summary.claims`, and `summary.breakdownByType` use `campaign
 `status` are extensible: values newer than the SDK come through as raw strings, so narrow with
 `isKnownCampaignType` / `isKnownCampaignStatus` before switching on them. The SDK opts in to
 those values by sending `Prefer: include-unknown-enum-members`.
-Reward amounts are raw token units (divide USDC amounts by `10 ** 6`). Each claim exposes
+Reward amounts are raw token units. Divide them by `10 ** rewardAssetDecimals`, which campaign
+metadata, each claim, and the summary carry (6 when the API omits it). Each claim exposes
 `hasAllocation`, `readyToClaim`, `claimedAmount`, `claimedAtTsSec`, and `claimTxHash`.
 
 ### Account Overview
