@@ -475,6 +475,14 @@ const fills = await readDex.userBulkOrders.getFills({
   startSequenceNumber: 5,
   endSequenceNumber: 9,
 });
+
+// Live resting perp ladder on one market; each frame is the full ladder.
+// Keep a frame only when its version is greater than the one you hold.
+const unsubscribe = readDex.userBulkOrders.subscribeBookByAddr(
+  "subaccount_address",
+  "market_address",
+  (book) => console.log(book.version, book.bid_prices, book.ask_prices),
+);
 ```
 
 ### Market Data

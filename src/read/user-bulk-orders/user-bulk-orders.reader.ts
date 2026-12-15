@@ -1,6 +1,8 @@
 import { toAssetTypeParam } from "../asset-type.types";
 import { BaseReader } from "../base-reader";
 import {
+  AccountBulkBookWsMessage,
+  AccountBulkBookWsMessageSchema,
   UserBulkOrderFillsRequestArgs,
   UserBulkOrderFillsSchema,
   UserBulkOrdersRequestArgs,
@@ -116,5 +118,22 @@ export class UserBulkOrdersReader extends BaseReader {
   subscribeByAddr(subAddr: string, onData: (data: UserBulkOrdersWsMessage) => void) {
     const topic = `bulk_orders:${subAddr}`;
     return this.deps.ws.subscribe(topic, UserBulkOrdersWsMessageSchema, onData);
+  }
+
+  /**
+   * Subscribe to the subaccount's resting perp bulk ladder on one market. The first frame is the
+   * current ladder; every later frame is the full ladder after a change.
+   * @param subAddr The subaccount address, in long lowercase form
+   * @param marketAddr The perp market address, in long lowercase form
+   * @param onData Callback for each ladder frame
+   * @returns A function to unsubscribe
+   */
+  subscribeBookByAddr(
+    subAddr: string,
+    marketAddr: string,
+    onData: (data: AccountBulkBookWsMessage) => void,
+  ) {
+    const topic = `account_bulk_book:${subAddr}:${marketAddr}`;
+    return this.deps.ws.subscribe(topic, AccountBulkBookWsMessageSchema, onData);
   }
 }

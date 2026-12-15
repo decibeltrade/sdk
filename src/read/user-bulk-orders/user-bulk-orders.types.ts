@@ -99,9 +99,19 @@ export const UserBulkOrdersWsMessageSchema = z.object({
   bulk_orders: z.array(UserBulkOrderSchema),
 });
 
+export const AccountBulkBookWsMessageSchema = z.object({
+  /** Replace a held ladder only when this is strictly greater than its version. */
+  version: z.number(),
+  bid_prices: z.array(z.number()),
+  bid_sizes: z.array(z.number()),
+  ask_prices: z.array(z.number()),
+  ask_sizes: z.array(z.number()),
+});
+
 export type UserBulkOrder = z.infer<typeof UserBulkOrderSchema>;
 export type UserBulkOrders = z.infer<typeof UserBulkOrdersSchema>;
 export type UserBulkOrderStatus = z.infer<typeof UserBulkOrderStatusSchema>;
 export type UserBulkOrderFill = z.infer<typeof UserBulkOrderFillSchema>;
 export type UserBulkOrderFills = z.infer<typeof UserBulkOrderFillsSchema>;
 export type UserBulkOrdersWsMessage = z.infer<typeof UserBulkOrdersWsMessageSchema>;
+export type AccountBulkBookWsMessage = z.infer<typeof AccountBulkBookWsMessageSchema>;
