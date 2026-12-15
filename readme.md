@@ -319,6 +319,11 @@ Deploy versioned WS before versioned HTTP. Versioned `pnl_90d` refreshes with HT
 cross withdrawals and buying power are withheld until prices recover. Borrow/lend errors mark
 `borrow_lend_unavailable` without hiding the rest of the overview.
 
+`borrow_lend.held_as_non_collateral` lists the assets the subaccount holds as non-collateral
+(`setHoldAsNonCollateral`); an unlisted asset pledges on deposit and on spot fills.
+Read it with the exported `isHeldAsNonCollateral(overview.borrow_lend, asset)`, which returns
+`undefined` when the state is unknown (no borrow/lend section, or an older server), never `false`.
+
 When merging HTTP and WS updates, compare `state_version` for both sources so a delayed HTTP
 response cannot replace a newer base. Keep historical performance separately.
 The exported `accountOverviewPerformanceAliases(overview)` helper derives the eight flat historical

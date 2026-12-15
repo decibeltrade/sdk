@@ -1,5 +1,6 @@
 import z from "zod/v4";
 
+import { addressesEqual } from "../../address";
 import { BaseRequestArgs } from "../base-reader";
 import { bps, decimals, rescueEnabled, uintString } from "../borrow-lend/borrow-lend.zod";
 
@@ -125,6 +126,8 @@ export type SpotOverview = z.infer<typeof SpotOverviewSchema>;
 export const BorrowLendOverviewSectionSchema = z.object({
   owner: z.string(),
   rescue_enabled: rescueEnabled,
+  /** Assets held as non-collateral (hold flag on); an unlisted asset pledges. Absent from servers that predate the field: read it through `isHeldAsNonCollateral`. */
+  held_as_non_collateral: z.array(z.string()).optional(),
   debt_usdc: uintString,
   liquidatable: z.boolean(),
   pledges: z.array(
@@ -329,5 +332,19 @@ export const AccountOverviewWsMessageSchema = z.object({
 });
 
 export type BorrowLendOverviewSection = z.infer<typeof BorrowLendOverviewSectionSchema>;
+
+/**
+ * Whether the account holds `asset` as non-collateral, so its spot proceeds in that asset stay
+ * out of borrow/lend collateral. `undefined` when the flag state is unknown: no borrow/lend
+ * section, or a server that predates the field.
+ */
+export function isHeldAsNonCollateral(
+  section: BorrowLendOverviewSection | null | undefined,
+  asset: string,
+): boolean | undefined {
+  const held = section?.held_as_non_collateral;
+  if (held === undefined) return undefined;
+  return held.some((heldAsset) => addressesEqual(heldAsset, asset));
+}
 export type AccountOverview = z.infer<typeof AccountOverviewSchema>;
 export type AccountOverviewWsMessage = z.infer<typeof AccountOverviewWsMessageSchema>;

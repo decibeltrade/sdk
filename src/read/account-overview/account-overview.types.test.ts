@@ -8,6 +8,7 @@ import {
   AccountOverviewSchema,
   AccountOverviewWsMessageSchema,
   BorrowLendOverviewSectionSchema,
+  isHeldAsNonCollateral,
 } from "./account-overview.types";
 
 const BASE_OVERVIEW = {
@@ -58,6 +59,7 @@ describe("historical compatibility aliases", () => {
 const BORROW_LEND_SECTION = {
   owner: "0xa",
   rescue_enabled: true,
+  held_as_non_collateral: [] as string[],
   debt_usdc: "5000000",
   liquidatable: false,
   pledges: [
@@ -420,5 +422,55 @@ describe("AccountOverviewSchema reserved_collateral", () => {
       account_overview: { ...wsOverview, reserved_collateral: 25 },
     });
     expect(parsed.account_overview.reserved_collateral).toBe(25);
+  });
+});
+
+const APT_LONG = "0x000000000000000000000000000000000000000000000000000000000000000a";
+const BTC = "0x0b0b819dcf8d9517ed14195a95adfae6a49bfdb49de33a532ca0aa7ee588e8e0";
+
+describe("held_as_non_collateral", () => {
+  it("parses the held asset list", () => {
+    const parsed = BorrowLendOverviewSectionSchema.parse({
+      ...BORROW_LEND_SECTION,
+      held_as_non_collateral: [APT_LONG],
+    });
+    expect(parsed.held_as_non_collateral).toEqual([APT_LONG]);
+  });
+
+  it("keeps the section from a server that predates the field, as unknown", () => {
+    const { held_as_non_collateral: _dropped, ...legacy } = BORROW_LEND_SECTION;
+    const parsed = AccountOverviewSchema.parse({ ...BASE_OVERVIEW, borrow_lend: legacy });
+    expect(parsed.borrow_lend_unavailable).toBeUndefined();
+    expect(parsed.borrow_lend).toBeTruthy();
+    expect(isHeldAsNonCollateral(parsed.borrow_lend, APT_LONG)).toBeUndefined();
+  });
+
+  it("rejects a non-array list", () => {
+    expect(() =>
+      BorrowLendOverviewSectionSchema.parse({
+        ...BORROW_LEND_SECTION,
+        held_as_non_collateral: "0xa",
+      }),
+    ).toThrow();
+  });
+
+  it("is unknown, not false, without a borrow/lend section", () => {
+    expect(isHeldAsNonCollateral(undefined, APT_LONG)).toBeUndefined();
+    expect(isHeldAsNonCollateral(null, APT_LONG)).toBeUndefined();
+  });
+
+  it("reads an unset flag as not held", () => {
+    const section = BorrowLendOverviewSectionSchema.parse(BORROW_LEND_SECTION);
+    expect(isHeldAsNonCollateral(section, APT_LONG)).toBe(false);
+  });
+
+  it("matches per asset, in either address form", () => {
+    const section = BorrowLendOverviewSectionSchema.parse({
+      ...BORROW_LEND_SECTION,
+      held_as_non_collateral: [APT_LONG],
+    });
+    expect(isHeldAsNonCollateral(section, "0xa")).toBe(true);
+    expect(isHeldAsNonCollateral(section, APT_LONG)).toBe(true);
+    expect(isHeldAsNonCollateral(section, BTC)).toBe(false);
   });
 });
