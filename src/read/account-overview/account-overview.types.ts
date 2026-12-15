@@ -142,11 +142,15 @@ export const BorrowLendOverviewSectionSchema = z.object({
       target_ltv_bps: bps,
       /** Null = unavailable (no market source, unknown mode, or no positive oracle price). "0" only when the source market is Delisting. */
       price_usdc_per_unit: uintString.nullable(),
+      /** Upper bound, not a Max: the chain accrues interest and needs a fresh price first. Null when `order_reserve_usdc` is null. */
+      withdrawable_units: uintString.nullable().optional(),
     }),
   ),
   collateral_value_usdc: uintString,
   max_weighted_collateral_usdc: uintString,
   borrow_capacity_usdc: uintString,
+  /** Pending perp order margin the chain holds against pledges like debt. Null when the valuation is unavailable. */
+  order_reserve_usdc: uintString.nullable().optional(),
 });
 
 export const AccountHistoricalPerformanceSchema = z.object({

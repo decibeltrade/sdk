@@ -278,6 +278,37 @@ describe("AccountOverviewSchema borrow_lend isolation edge cases", () => {
   });
 });
 
+describe("BorrowLendOverviewSectionSchema order reserve and withdrawable units", () => {
+  const withReserve = (orderReserve: unknown, withdrawable: unknown) => ({
+    ...BORROW_LEND_SECTION,
+    order_reserve_usdc: orderReserve,
+    pledges: [{ ...BORROW_LEND_SECTION.pledges[0], withdrawable_units: withdrawable }],
+  });
+
+  it("keeps the server's order reserve and per-pledge withdrawable units", () => {
+    const parsed = BorrowLendOverviewSectionSchema.parse(withReserve("12", "1666666"));
+    expect(parsed.order_reserve_usdc).toBe("12");
+    expect(parsed.pledges[0]?.withdrawable_units).toBe("1666666");
+  });
+
+  it("accepts null when the account's valuation is unavailable", () => {
+    const parsed = BorrowLendOverviewSectionSchema.parse(withReserve(null, null));
+    expect(parsed.order_reserve_usdc).toBeNull();
+    expect(parsed.pledges[0]?.withdrawable_units).toBeNull();
+  });
+
+  it("accepts a server that does not send them", () => {
+    const parsed = BorrowLendOverviewSectionSchema.parse(BORROW_LEND_SECTION);
+    expect(parsed.order_reserve_usdc).toBeUndefined();
+    expect(parsed.pledges[0]?.withdrawable_units).toBeUndefined();
+  });
+
+  it.each(["-1", "1.5", ""])("rejects a malformed value %j", (bad) => {
+    expect(() => BorrowLendOverviewSectionSchema.parse(withReserve(bad, "1"))).toThrow();
+    expect(() => BorrowLendOverviewSectionSchema.parse(withReserve("1", bad))).toThrow();
+  });
+});
+
 describe("BorrowLendOverviewSectionSchema rescue_enabled", () => {
   const section = {
     owner: "0xa",
