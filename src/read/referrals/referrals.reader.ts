@@ -354,6 +354,7 @@ export class ReferralsReader extends BaseReader {
 
   /**
    * Get affiliate earnings breakdown and referred users for an account.
+   * @deprecated Internal-only: returns 403 for external API keys.
    */
   async getAffiliateEarnings(account: string, { fetchOptions }: BaseRequestArgs = {}) {
     const queryParams = new URLSearchParams({ limit: "1000" });

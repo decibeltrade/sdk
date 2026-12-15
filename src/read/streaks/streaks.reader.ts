@@ -6,6 +6,7 @@ export class StreaksReader extends BaseReader {
    * Get streak data for an owner including qualifying dates and grace days
    * @param ownerAddr The owner address to get streak data for
    * @returns The streak data with qualifying dates
+   * @deprecated Internal-only: returns 403 for external API keys.
    */
   async getByOwner({ ownerAddr, fetchOptions }: AccountStreaksRequestArgs) {
     const queryParams = new URLSearchParams({ owner: ownerAddr });

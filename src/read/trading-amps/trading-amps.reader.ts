@@ -11,6 +11,7 @@ export class TradingAmpsReader extends BaseReader {
    * Get aggregated trading Hz (Amps) for an owner across all their active subaccounts
    * @param ownerAddr The owner address to get trading Hz for
    * @returns The aggregated trading Hz with per-subaccount breakdown
+   * @deprecated Internal-only: returns 403 for external API keys.
    */
   async getByOwner({ ownerAddr, season, days, fetchOptions }: OwnerTradingAmpsRequestArgs) {
     const queryParams = new URLSearchParams({ owner: ownerAddr });

@@ -7,6 +7,7 @@ export class PointsLeaderboardReader extends BaseReader {
    * Get the points leaderboard (Hz/Amps rankings)
    * @param queryParams The query parameters for the points leaderboard
    * @returns The points leaderboard
+   * @deprecated Internal-only: returns 403 for external API keys.
    */
   async getPointsLeaderboard({ fetchOptions, tier, ...args }: PointsLeaderboardRequestArgs) {
     const queryParams = constructKnownQueryParams(args);
