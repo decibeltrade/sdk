@@ -27,4 +27,16 @@ describe("LeaderboardReader.getLeaderboard", () => {
     expect(first.searchParams.get("window")).toBe("7d");
     expect(second.searchParams.has("window")).toBe(false);
   });
+
+  it("sends the account value sort and its direction with the window", async () => {
+    const fetchSpy = respondEmpty();
+    const reader = new LeaderboardReader(deps);
+    await reader.getLeaderboard({ sortKey: "account_value", sortDir: "ASC", window: "24h" });
+    const [url] = fetchSpy.mock.calls.map(([input]) => requestUrl(input));
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      window: "24h",
+      sort_key: "account_value",
+      sort_dir: "ASC",
+    });
+  });
 });

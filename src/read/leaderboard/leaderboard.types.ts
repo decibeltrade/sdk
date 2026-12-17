@@ -5,12 +5,12 @@ import { PageParams, PaginatedResponseSchema, SearchTermParams, SortParams } fro
 
 export type LeaderboardSortKey = "volume" | "realized_pnl" | "roi" | "account_value";
 
-/** A rolling window to rank realized PnL over; "all" is the all-time board. */
+/** A rolling window of trading activity, or "all" for the all-time board. */
 export type LeaderboardWindow = "24h" | "7d" | "30d" | "all";
 
 export interface LeaderboardRequestArgs
   extends BaseRequestArgs, PageParams, SearchTermParams, SortParams<LeaderboardSortKey> {
-  /** Ranks over a window instead of all time; the trading API takes it with realized_pnl only. */
+  /** Rolling windows support realized_pnl (default) and current account_value. */
   window?: LeaderboardWindow;
 }
 
